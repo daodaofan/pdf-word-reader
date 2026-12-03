@@ -20,6 +20,21 @@ const canvas = $('pdfCanvas');
 const wordLayer = $('wordLayer');
 const pageContainer = $('pageContainer');
 
+// ---------- 状态提示（复用 OCR 进度条区域） ----------
+function showStatus(msg, isError) {
+  const bar = $('ocrStatus');
+  bar.style.display = 'block';
+  bar.style.background = isError ? '#fff1f0' : '#fffbe6';
+  bar.style.color = isError ? '#cf1322' : '#8a6d3b';
+  $('ocrText').textContent = msg;
+  if (isError) {
+    setTimeout(() => { bar.style.display = 'none'; }, 6000);
+  }
+}
+function hideStatus() {
+  $('ocrStatus').style.display = 'none';
+}
+
 // ---------- 打开文件（按格式分流） ----------
 $('fileInput').addEventListener('change', async e => {
   const file = e.target.files[0];
@@ -27,27 +42,40 @@ $('fileInput').addEventListener('change', async e => {
   const isEpub = /\.epub$/i.test(file.name);
   $('emptyTip').style.display = 'none';
   $('wordPopup').style.display = 'none';
+  showStatus(`正在打开 ${file.name} ...`);
 
-  if (isEpub) {
-    mode = 'epub';
-    pageContainer.style.display = 'none';
-    $('epubContainer').style.display = 'block';
-    $('ocrBtn').style.display = 'none';
-    await loadEpub(file);
-  } else {
-    mode = 'pdf';
-    if (epubBook) { epubBook.destroy(); epubBook = null; }
+  try {
+    if (isEpub) {
+      if (typeof ePub === 'undefined') {
+        throw new Error('EPUB 引擎未加载成功，请刷新页面重试');
+      }
+      mode = 'epub';
+      pageContainer.style.display = 'none';
+      $('epubContainer').style.display = 'block';
+      $('ocrBtn').style.display = 'none';
+      await loadEpub(file);
+    } else {
+      mode = 'pdf';
+      if (epubBook) { epubBook.destroy(); epubBook = null; }
+      $('epubContainer').style.display = 'none';
+      pageContainer.style.display = 'block';
+      $('ocrBtn').style.display = '';
+      const buf = await file.arrayBuffer();
+      pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+      pageNum = 1;
+      ocrCache = {};
+      $('ocrBtn').disabled = false;
+      await renderPage();
+    }
+    $('pageNav').style.display = 'flex';
+    hideStatus();
+  } catch (err) {
+    console.error(err);
+    showStatus('打开失败：' + err.message, true);
+    $('emptyTip').style.display = 'block';
     $('epubContainer').style.display = 'none';
-    pageContainer.style.display = 'block';
-    $('ocrBtn').style.display = '';
-    const buf = await file.arrayBuffer();
-    pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
-    pageNum = 1;
-    ocrCache = {};
-    $('ocrBtn').disabled = false;
-    await renderPage();
   }
-  $('pageNav').style.display = 'flex';
+  e.target.value = ''; // 允许重复选同一文件
 });
 
 // ---------- 渲染页面 ----------
