@@ -6,10 +6,13 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
 // ---------- 状态 ----------
+let mode = null;      // 'pdf' | 'epub'
 let pdfDoc = null;
 let pageNum = 1;
 let ocrCache = {};   // { 页码: [{text, x0,y0,x1,y1}] }  坐标为 canvas 像素
 let currentWord = null;
+let epubBook = null;
+let epubRendition = null;
 
 // ---------- 元素 ----------
 const $ = id => document.getElementById(id);
@@ -17,18 +20,34 @@ const canvas = $('pdfCanvas');
 const wordLayer = $('wordLayer');
 const pageContainer = $('pageContainer');
 
-// ---------- 打开 PDF ----------
+// ---------- 打开文件（按格式分流） ----------
 $('fileInput').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
-  const buf = await file.arrayBuffer();
-  pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
-  pageNum = 1;
-  ocrCache = {};
-  $('pageNav').style.display = 'flex';
-  $('ocrBtn').disabled = false;
+  const isEpub = /\.epub$/i.test(file.name);
   $('emptyTip').style.display = 'none';
-  await renderPage();
+  $('wordPopup').style.display = 'none';
+
+  if (isEpub) {
+    mode = 'epub';
+    pageContainer.style.display = 'none';
+    $('epubContainer').style.display = 'block';
+    $('ocrBtn').style.display = 'none';
+    await loadEpub(file);
+  } else {
+    mode = 'pdf';
+    if (epubBook) { epubBook.destroy(); epubBook = null; }
+    $('epubContainer').style.display = 'none';
+    pageContainer.style.display = 'block';
+    $('ocrBtn').style.display = '';
+    const buf = await file.arrayBuffer();
+    pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+    pageNum = 1;
+    ocrCache = {};
+    $('ocrBtn').disabled = false;
+    await renderPage();
+  }
+  $('pageNav').style.display = 'flex';
 });
 
 // ---------- 渲染页面 ----------
@@ -59,11 +78,94 @@ async function renderPage() {
 }
 
 $('prevBtn').addEventListener('click', () => {
+  if (mode === 'epub') { epubRendition && epubRendition.prev(); return; }
   if (pageNum > 1) { pageNum--; renderPage(); }
 });
 $('nextBtn').addEventListener('click', () => {
+  if (mode === 'epub') { epubRendition && epubRendition.next(); return; }
   if (pageNum < pdfDoc.numPages) { pageNum++; renderPage(); }
 });
+
+// ---------- EPUB 加载与点词 ----------
+async function loadEpub(file) {
+  if (epubBook) epubBook.destroy();
+  epubBook = ePub(await file.arrayBuffer());
+  epubRendition = epubBook.renderTo('epubContainer', {
+    width: '100%',
+    height: '100%',
+    flow: 'scrolled-doc',   // 上下滚动，适合手机
+    spread: 'none'
+  });
+  epubRendition.themes.fontSize('110%');
+
+  // 每渲染完一个章节，把单词包成可点击的 span（真文字，无需 OCR）
+  epubRendition.on('rendered', () => {
+    epubRendition.getContents().forEach(contents => wrapWords(contents.document));
+  });
+  epubRendition.on('relocated', location => {
+    $('pageInfo').textContent = `章节 ${location.start.index + 1} / ${epubBook.spine.length}`;
+  });
+
+  await epubRendition.display();
+}
+
+// 把文档里的英文单词包成 <span class="epub-word">
+function wrapWords(doc) {
+  // 注入单词热区样式（epub 渲染在 iframe 里，外部 CSS 进不去）
+  if (!doc.getElementById('word-tap-style')) {
+    const style = doc.createElement('style');
+    style.id = 'word-tap-style';
+    style.textContent = `
+      .epub-word { cursor: pointer; border-radius: 3px; }
+      .epub-word:active { background: rgba(74,108,247,.35); outline: 2px solid #4a6cf7; }`;
+    doc.head.appendChild(style);
+  }
+
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: node =>
+      /[a-zA-Z]/.test(node.textContent) &&
+      !/^(script|style)$/i.test(node.parentElement.tagName)
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT
+  });
+
+  const textNodes = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+  textNodes.forEach(node => {
+    const frag = doc.createDocumentFragment();
+    // 按单词切分，保留空格和标点
+    node.textContent.split(/([a-zA-Z]+(?:['’-][a-zA-Z]+)*)/).forEach(part => {
+      if (/^[a-zA-Z]/.test(part)) {
+        const span = doc.createElement('span');
+        span.className = 'epub-word';
+        span.textContent = part;
+        span.addEventListener('click', () => onEpubWordTap(part, span));
+        frag.appendChild(span);
+      } else if (part) {
+        frag.appendChild(doc.createTextNode(part));
+      }
+    });
+    node.parentNode.replaceChild(frag, node);
+  });
+}
+
+function onEpubWordTap(word, span) {
+  doc_highlight(word, span);
+  currentWord = word;
+  speak(word);
+  showPopup(word, '', '查询中...');
+  lookupWord(word).then(info => {
+    if (currentWord !== word) return;
+    showPopup(word, info.phonetic, info.meaning);
+  });
+}
+
+function doc_highlight(word, span) {
+  span.ownerDocument.querySelectorAll('.epub-word.active')
+    .forEach(s => s.style.cssText = '');
+  span.style.cssText = 'background:rgba(74,108,247,.35);outline:2px solid #4a6cf7;';
+}
 
 // ---------- OCR 识别 ----------
 $('ocrBtn').addEventListener('click', async () => {

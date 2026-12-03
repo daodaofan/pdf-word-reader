@@ -102,6 +102,14 @@ body {
   position: absolute;
   inset: 0;
 }
+
+/* EPUB 容器 */
+.epub-container {
+  width: min(100%, 720px);
+  height: 100%;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,.15);
+}
 .word-box {
   position: absolute;
   border-radius: 3px;

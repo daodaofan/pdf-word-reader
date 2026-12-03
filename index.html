@@ -11,8 +11,8 @@
 <body>
   <!-- 顶部工具栏 -->
   <header class="toolbar">
-    <label class="btn btn-primary" for="fileInput">📂 打开PDF</label>
-    <input type="file" id="fileInput" accept="application/pdf" hidden>
+    <label class="btn btn-primary" for="fileInput">📂 打开PDF/EPUB</label>
+    <input type="file" id="fileInput" accept="application/pdf,.epub" hidden>
     <button id="ocrBtn" class="btn" disabled>🔍 识别本页</button>
     <button id="wordbookBtn" class="btn">📒 生词本 <span id="wbCount">0</span></button>
   </header>
@@ -34,13 +34,14 @@
   <main id="reader" class="reader">
     <div id="emptyTip" class="empty-tip">
       <p>📖</p>
-      <p>点击「打开PDF」上传英文绘本</p>
-      <p class="tip-small">打开后点「识别本页」，再点单词即可发声</p>
+      <p>点击「打开PDF/EPUB」上传英文书</p>
+      <p class="tip-small">EPUB 直接点词；扫描版 PDF 需先「识别本页」</p>
     </div>
     <div id="pageContainer" class="page-container" style="display:none">
       <canvas id="pdfCanvas"></canvas>
       <div id="wordLayer" class="word-layer"></div>
     </div>
+    <div id="epubContainer" class="epub-container" style="display:none"></div>
   </main>
 
   <!-- 单词弹窗 -->
@@ -70,6 +71,8 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
