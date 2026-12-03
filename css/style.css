@@ -1,0 +1,194 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f0f2f5;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 工具栏 */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  z-index: 10;
+  flex-wrap: wrap;
+}
+
+.btn {
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  color: #333;
+}
+.btn:active { opacity: .7; }
+.btn:disabled { opacity: .4; }
+.btn-primary { background: #4a6cf7; color: #fff; border-color: #4a6cf7; }
+.btn-danger { color: #e74c3c; border-color: #e74c3c; }
+.btn-small { padding: 5px 10px; font-size: 13px; }
+.btn-block { width: 100%; margin-top: 10px; }
+.btn-icon {
+  border: none; background: none; font-size: 18px; cursor: pointer; padding: 4px;
+}
+
+/* 翻页 */
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px;
+  background: #fff;
+  font-size: 14px;
+  color: #666;
+}
+
+/* OCR 进度 */
+.ocr-status {
+  padding: 8px 16px;
+  background: #fffbe6;
+  font-size: 13px;
+  color: #8a6d3b;
+}
+.progress-bar {
+  height: 6px;
+  background: #eee;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: #4a6cf7;
+  transition: width .2s;
+}
+
+/* 阅读区 */
+.reader {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+.empty-tip {
+  text-align: center;
+  color: #999;
+  margin-top: 30vh;
+  line-height: 2;
+}
+.empty-tip p:first-child { font-size: 48px; }
+.tip-small { font-size: 13px; }
+
+.page-container {
+  position: relative;
+  align-self: flex-start;
+  box-shadow: 0 2px 12px rgba(0,0,0,.15);
+  background: #fff;
+}
+#pdfCanvas { display: block; width: 100%; }
+
+/* 单词热区层 */
+.word-layer {
+  position: absolute;
+  inset: 0;
+}
+.word-box {
+  position: absolute;
+  border-radius: 3px;
+}
+.word-box:active, .word-box.active {
+  background: rgba(74, 108, 247, .35);
+  outline: 2px solid #4a6cf7;
+}
+
+/* 单词弹窗 */
+.word-popup {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 -4px 24px rgba(0,0,0,.2);
+  z-index: 100;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.popup-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.popup-word {
+  font-size: 24px;
+  font-weight: 700;
+  color: #222;
+  flex: 1;
+}
+.popup-phonetic {
+  color: #4a6cf7;
+  font-size: 15px;
+  margin: 4px 0;
+}
+.popup-meaning {
+  font-size: 14px;
+  color: #444;
+  line-height: 1.7;
+}
+.popup-meaning .pos { color: #999; font-style: italic; margin-right: 4px; }
+
+/* 生词本 */
+.wordbook-panel {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(340px, 88vw);
+  background: #fff;
+  box-shadow: -4px 0 20px rgba(0,0,0,.2);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+}
+.wb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eee;
+}
+.wb-header h2 { font-size: 17px; }
+.wb-list { flex: 1; overflow-y: auto; padding: 8px 16px; }
+.wb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+.wb-word { font-weight: 600; font-size: 16px; }
+.wb-phonetic { color: #4a6cf7; font-size: 13px; }
+.wb-meaning {
+  flex: 1;
+  font-size: 12px;
+  color: #777;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wb-empty { text-align: center; color: #999; margin-top: 40px; }
+.wb-footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #eee;
+}

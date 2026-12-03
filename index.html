@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4a6cf7">
+  <title>点词读绘本 - PDF 英语点读</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 顶部工具栏 -->
+  <header class="toolbar">
+    <label class="btn btn-primary" for="fileInput">📂 打开PDF</label>
+    <input type="file" id="fileInput" accept="application/pdf" hidden>
+    <button id="ocrBtn" class="btn" disabled>🔍 识别本页</button>
+    <button id="wordbookBtn" class="btn">📒 生词本 <span id="wbCount">0</span></button>
+  </header>
+
+  <!-- 页面信息 + 翻页 -->
+  <div class="page-nav" id="pageNav" style="display:none">
+    <button id="prevBtn" class="btn btn-small">上一页</button>
+    <span id="pageInfo">- / -</span>
+    <button id="nextBtn" class="btn btn-small">下一页</button>
+  </div>
+
+  <!-- OCR 进度 -->
+  <div id="ocrStatus" class="ocr-status" style="display:none">
+    <div class="progress-bar"><div id="ocrProgress" class="progress-fill"></div></div>
+    <span id="ocrText">识别中...</span>
+  </div>
+
+  <!-- PDF 渲染区 -->
+  <main id="reader" class="reader">
+    <div id="emptyTip" class="empty-tip">
+      <p>📖</p>
+      <p>点击「打开PDF」上传英文绘本</p>
+      <p class="tip-small">打开后点「识别本页」，再点单词即可发声</p>
+    </div>
+    <div id="pageContainer" class="page-container" style="display:none">
+      <canvas id="pdfCanvas"></canvas>
+      <div id="wordLayer" class="word-layer"></div>
+    </div>
+  </main>
+
+  <!-- 单词弹窗 -->
+  <div id="wordPopup" class="word-popup" style="display:none">
+    <div class="popup-header">
+      <span id="popupWord" class="popup-word"></span>
+      <button id="speakBtn" class="btn-icon" title="发音">🔊</button>
+      <button id="closePopup" class="btn-icon">✕</button>
+    </div>
+    <div id="popupPhonetic" class="popup-phonetic"></div>
+    <div id="popupMeaning" class="popup-meaning"></div>
+    <button id="addWordBtn" class="btn btn-primary btn-block">⭐ 加入生词本</button>
+  </div>
+
+  <!-- 生词本侧栏 -->
+  <div id="wordbookPanel" class="wordbook-panel" style="display:none">
+    <div class="wb-header">
+      <h2>📒 生词本</h2>
+      <button id="closeWb" class="btn-icon">✕</button>
+    </div>
+    <div id="wbList" class="wb-list"></div>
+    <div class="wb-footer">
+      <button id="exportWb" class="btn btn-small">导出</button>
+      <button id="clearWb" class="btn btn-small btn-danger">清空</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

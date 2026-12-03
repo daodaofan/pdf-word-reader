@@ -1,0 +1,9 @@
+{
+  "name": "点词读绘本",
+  "short_name": "点词阅读",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#4a6cf7",
+  "description": "上传PDF英文绘本，点词发声，生词收藏"
+}
